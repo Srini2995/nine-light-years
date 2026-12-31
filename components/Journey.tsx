@@ -44,7 +44,7 @@ export function Journey({ children }: { children: ReactNode }) {
     const legs = STOPS.map((s) => ({ scene: s, element: host.querySelector<HTMLElement>(`[data-leg="${s}"]`)! }));
     const beats = legs.map((l) => [...l.element.querySelectorAll<HTMLElement>("[data-from]")].map((el) => ({ el, from: Number(el.dataset.from), to: Number(el.dataset.to), on: el.dataset.on !== undefined })));
     const letters = [...host.querySelectorAll<HTMLElement>(".hero .l")];
-    let homes: { x: number; y: number }[] = [], text = "", farText = "", shown = false, stop = false, done = -1, start0 = true;
+    let homes: { x: number; y: number }[] = [], text = "", farText = "", shown = false, stop = false, done = -1, start0 = true, glare0 = false;
     const now = Date.now();
 
     const measure = () => {
@@ -68,6 +68,8 @@ export function Journey({ children }: { children: ReactNode }) {
       const d = distanceText(f.lightYears), dt = d === "Home" ? "Home" : `${d} from home`;
       if (dt !== farText) far.current!.textContent = farText = dt;
       route.current!.style.setProperty("--trip", f.trip.toFixed(4));
+      const glare = (f.scene === "hole" && f.p > 0.22) || f.scene === "orion"; // skies bright enough to swallow the menu
+      if (glare !== glare0) { glare0 = glare; if (glare) host.dataset.glare = ""; else delete host.dataset.glare; }
       const early = f.scene === "hole" && f.p < 0.22;
       if (early !== start0) { start0 = early; if (early) route.current!.dataset.start = ""; else delete route.current!.dataset.start; }
       const m = marker.current!;
