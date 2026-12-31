@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Quaternion, Matrix4, RepeatWrapping, Texture, TextureLoader, Vector2, Vector3, ClampToEdgeWrapping, type RawShaderMaterial } from "three";
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Quaternion, Matrix4, RepeatWrapping, Texture, TextureLoader, Vector2, Vector3, Vector4, ClampToEdgeWrapping, type RawShaderMaterial } from "three";
 import { over, readCatalogue, StarField } from "../field";
 import { BODIES, SUPERNOVA } from "../glsl/stars";
 import type { Stage, View } from "../stage";
@@ -30,14 +30,14 @@ export class Shared {
   }
 
   body(stage: Stage) {
-    return (this.bodies ??= over(stage.material(BODIES, { uA: { value: null }, uB: { value: null }, uHeat: { value: new Vector2() }, uKind: { value: new Vector2() }, uPower: { value: new Vector2(1, 1) }, uShade: { value: 1 } })));
+    return (this.bodies ??= over(stage.material(BODIES, { uA: { value: new Vector4(0, 0, 1, 0) }, uB: { value: new Vector4(0, 0, 1, 0) }, uHeat: { value: new Vector2() }, uKind: { value: new Vector2() }, uPower: { value: new Vector2(1, 1) }, uShade: { value: 1 } })));
   }
 
   supernova(stage: Stage) {
     return (this.nova ??= over(stage.material(SUPERNOVA, { uAt: { value: new Vector3() }, uSize: { value: 1 }, uBoom: { value: 0 } })));
   }
 
-  map(name: string): Texture {
+  map(stage: Stage, name: string): Texture {
     let t = this.maps.get(name);
     if (!t) {
       t = this.blank as Texture;
@@ -49,7 +49,12 @@ export class Shared {
         loaded.magFilter = LinearFilter;
         loaded.anisotropy = 4;
         loaded.flipY = true;
-        this.maps.set(name, loaded);
+        // Unpack and upload it now, away from the moment it first appears.
+        const show = () => {
+          stage.renderer.initTexture(loaded);
+          this.maps.set(name, loaded);
+        };
+        (loaded.image as HTMLImageElement).decode().then(show, show);
       });
     }
     return t;

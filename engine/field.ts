@@ -58,6 +58,13 @@ export class StarField {
     this.backdrop = stage.material(BACKDROP, { uSky: { value: stage.sky() }, uFill: { value: 0 } });
   }
 
+  async warm(stage: Stage) {
+    await stage.renderer.compileAsync(this.scene, this.camera);
+    await stage.compile([this.backdrop]);
+    const v: View = { cam: new Vector3(), look: new Matrix3(), fov: 0.6, shift: new Vector2() };
+    stage.warm((hidden) => this.draw(stage, hidden, v, v.cam, v.cam));
+  }
+
   /** `v.cam` is ignored; `place` and `before` are in parsecs. */
   draw(stage: Stage, target: WebGLRenderTarget, v: View, place: Vector3, before: Vector3, o: { gain?: number; fill?: number; hide?: number; milky?: number } = {}) {
     this.backdrop.uniforms.uFill!.value = o.fill ?? 0;

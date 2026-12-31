@@ -70,20 +70,37 @@ export class Voyage {
     void this.warmUp();
   }
 
-  /** Compiles shaders in travel order without blocking the page. The first scene comes first. */
+  /**
+   * Gets every shader ready in travel order, starting where the visitor is, so that nothing stalls on arrival.
+   * The black hole comes first because it starts the clock.
+   */
   private async warmUp() {
-    for (const { scene } of this.legs) {
-      if (this.stopped) return;
-      if (scene === "worm") continue; // it also bakes the nebula, so it waits until the screen is black
+    const here = Math.max(0, this.legs.findLastIndex((l) => window.scrollY >= l.top));
+    const order = [...new Set([this.legs[0]!, ...this.legs.slice(here), ...this.legs])];
+    const done = new Set<RawShaderMaterial>();
+    let starsReady = false;
+    for (const { scene } of order) {
       const materials = this.scenes[scene].prepare(this.stage);
-      await this.stage.compile(materials as RawShaderMaterial[]);
+      await this.stage.compile(materials);
+      if (this.stopped) return;
+      for (const m of materials) {
+        if (done.has(m)) continue;
+        done.add(m);
+        this.stage.warm((hidden) => this.stage.pass(m, hidden));
+      }
+      if (!starsReady && this.shared.field) {
+        starsReady = true;
+        await this.shared.field.warm(this.stage);
+        if (this.stopped) return;
+      }
       this.compiled.add(scene);
       if (scene === "hole") {
         this.before = performance.now();
         this.raf = requestAnimationFrame(this.tick);
         this.onReady();
       }
-      await new Promise((r) => setTimeout(r, 30));
+      else void this.shared.load(this.stage);
+      await new Promise((r) => setTimeout(r, 90)); // one short pause at a time, while the first scene is on screen
     }
   }
 
@@ -149,7 +166,7 @@ export class Voyage {
 
     const [ta, tb] = stage.targets!;
     const A = legs[a]!, B = legs[b]!;
-    const ready = (id: SceneId) => this.compiled.has(id) || id === "worm";
+    const ready = (id: SceneId) => this.compiled.has(id);
     if (!ready(A.scene) && !ready(B.scene)) return;
     const both = a !== b && ready(A.scene) && ready(B.scene);
     const main = cross > 0.5 && ready(B.scene) ? b : ready(A.scene) ? a : b;

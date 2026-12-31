@@ -45,6 +45,7 @@ export class Stage {
   private mixed: WebGLRenderTarget | null = null;
   targets: [WebGLRenderTarget, WebGLRenderTarget] | null = null;
   private skyTarget: WebGLCubeRenderTarget | null = null;
+  private hidden: WebGLRenderTarget | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
@@ -113,6 +114,12 @@ export class Stage {
       this.quad.material = m;
       await this.renderer.compileAsync(this.quadScene, this.quadCamera);
     }
+  }
+
+  /** Draws once into a few hidden pixels. Graphics cards finish preparing a shader on its first real draw, and that can take 200 ms. */
+  warm(draw: (hidden: WebGLRenderTarget) => void) {
+    this.hidden ??= this.target(4, 4);
+    draw(this.hidden);
   }
 
   target(w: number, h: number): WebGLRenderTarget {
@@ -212,6 +219,7 @@ export class Stage {
   dispose() {
     for (const t of [...(this.targets ?? []), ...this.chain, ...this.back, this.mixed]) t?.dispose();
     this.skyTarget?.dispose();
+    this.hidden?.dispose();
     this.noise.dispose();
     this.renderer.dispose();
   }

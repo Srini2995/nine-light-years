@@ -76,6 +76,7 @@ p { text-wrap: pretty; }
 
 .hero h1 { font-size: clamp(6rem, min(23vw, 32.5vh), 25rem); line-height: 0.765; letter-spacing: -0.022em; font-weight: 260; margin-left: -0.02em; }
 .hero h1 .w { display: block; white-space: nowrap; }
+html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the tail of the y */
 .hero h1 .l { display: inline-block; will-change: transform; }
 .hero-text { width: min(29rem, 100%); display: grid; gap: 14px; }
 .hero-text p { font-size: 1.1875rem; }

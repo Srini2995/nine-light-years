@@ -14,9 +14,8 @@ export class Wormhole implements Scene {
   constructor(private readonly beyond: Nebula) {}
 
   prepare(stage: Stage) {
-    // The camera comes out looking the way the nebula scene begins.
     this.material ??= stage.material(WORMHOLE, {
-      uSky: { value: stage.sky() }, uBeyond: { value: this.beyond.bake(stage) }, uTurn: { value: new Matrix3() }, uL: { value: 8 }, uOut: { value: new Vector3(0, 0, 1) },
+      uSky: { value: stage.sky() }, uBeyond: { value: null }, uTurn: { value: new Matrix3() }, uL: { value: 8 }, uOut: { value: new Vector3(0, 0, 1) },
       uHalf: { value: 0.12 }, uLens: { value: 0.9 }, uGlow: { value: 0.35 },
     });
     return [this.material];
@@ -25,6 +24,8 @@ export class Wormhole implements Scene {
   draw(stage: Stage, target: WebGLRenderTarget, p: number, narrow: boolean) {
     const m = this.prepare(stage)[0]!;
     const u = m.uniforms;
+    // The view through the hole. Made on arrival, when the screen is still black.
+    u.uBeyond!.value ??= this.beyond.bake(stage);
     const approach = smooth(0, 0.62, p), cross = smooth(0.55, 1, p);
     const l = mix(8.5, 1.5, approach) - cross * 9;
     const swing = mix(0.5, 0, smooth(0.1, 0.7, p));

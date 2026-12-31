@@ -146,7 +146,7 @@ export class Earth implements Scene {
   prepare(stage: Stage) {
     void this.shared.load(stage);
     this.material ??= over(stage.material(HOME, {
-      uDay: { value: this.shared.map("earth-day") }, uNight: { value: this.shared.map("earth-night") }, uMoonMap: { value: this.shared.map("moon") },
+      uDay: { value: this.shared.map(stage, "earth-day") }, uNight: { value: this.shared.map(stage, "earth-night") }, uMoonMap: { value: this.shared.map(stage, "moon") },
       uEarth: { value: new Vector3() }, uGlobe: { value: new Matrix3() }, uSun: { value: new Vector3() }, uMoon: { value: { x: 0, y: 0, z: 1, w: 0 } }, uLights: { value: 1 }, uCity: { value: CITY }, uPing: { value: 0 },
     }));
     return [this.material];
@@ -161,9 +161,9 @@ export class Earth implements Scene {
 
   draw(stage: Stage, target: WebGLRenderTarget, p: number, narrow: boolean) {
     const m = this.prepare(stage)[0]!, u = m.uniforms, v = this.v;
-    u.uDay!.value = this.shared.map("earth-day");
-    u.uNight!.value = this.shared.map("earth-night");
-    u.uMoonMap!.value = this.shared.map("moon");
+    u.uDay!.value = this.shared.map(stage, "earth-day");
+    u.uNight!.value = this.shared.map(stage, "earth-night");
+    u.uMoonMap!.value = this.shared.map(stage, "moon");
 
     // Face Orion: the direction we came from. From Bengaluru on a January night it stands high in the sky.
     Earth.aim(v, narrow);
