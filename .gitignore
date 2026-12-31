@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.env*
+!.env.example
+test-results
+playwright-report
+.harness
+AGENTS.md
+CLAUDE.md
+.DS_Store
