@@ -63,10 +63,15 @@ p { text-wrap: pretty; }
 
 /* ---------- the trip ---------- */
 .sky { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; display: none; opacity: 0; transition: opacity 1.2s; }
+/* The glowing disc and the nebula are bright enough to swallow the labels, so shade the edge there. It lies under the words. */
+.shade { position: fixed; inset: auto 0 0; height: 128px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.66) 46%, rgba(0, 0, 0, 0.78)); pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+[data-glare] .shade { opacity: 1; }
 .leg { position: relative; min-height: 100svh; display: grid; }
 .leg-frame { position: relative; display: grid; isolation: isolate; }
-.leg-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
-.leg-view { position: relative; display: grid; align-content: end; gap: 26px; padding: 110px var(--gutter) 110px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.32) 46%, transparent 72%); }
+.leg-frame > picture { display: contents; }
+/* The picture fills the screen, not the section. Where there are more words than fit, it stays put and they scroll over it. */
+.leg-still { grid-area: 1 / 1; position: sticky; top: 0; align-self: start; width: 100%; height: 100vh; height: 100lvh; object-fit: cover; z-index: -1; }
+.leg-view { grid-area: 1 / 1; position: relative; display: grid; align-content: end; gap: 26px; padding: 110px var(--gutter) 110px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.32) 46%, transparent 72%); }
 .anchor { position: absolute; top: 0; }
 .beat { max-width: 33rem; display: grid; gap: 16px; justify-items: start; }
 .when { font: 330 clamp(3.6rem, 8.6vw, 8.6rem) / 0.9 var(--display); letter-spacing: -0.02em; font-variant-numeric: lining-nums; white-space: nowrap; display: block; }
@@ -96,10 +101,10 @@ html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the
 /* Flying: tall sections, one fixed sky behind them, and words that come and go. */
 [data-mode="fly"] .fly .sky { display: block; }
 [data-mode="fly"] .fly[data-ready] .sky { opacity: 1; }
-[data-mode="fly"] .fly[data-ready] .leg-still { visibility: hidden; }
+[data-mode="fly"] .fly[data-ready] .leg-still { display: none; } /* and so the ones further down never download */
 [data-mode="fly"] .leg { height: calc(var(--len, 190) * 1lvh); }
 [data-mode="fly"] .leg-frame { position: sticky; top: 0; height: 100lvh; overflow: clip; }
-[data-mode="fly"] .leg-view { position: fixed; inset: 0; height: 100lvh; pointer-events: none; padding: clamp(92px, 13vh, 150px) var(--gutter) 96px; align-content: start; background: none; display: block; }
+[data-mode="fly"] .leg-view { position: fixed; inset: 0; pointer-events: none; padding: clamp(92px, 13vh, 150px) var(--gutter) 96px; align-content: start; background: none; display: block; }
 [data-mode="fly"] .leg-view::before { content: ""; position: absolute; inset: 0 auto 0 0; width: min(64rem, 100%); z-index: -1; background: radial-gradient(ellipse 100% 76% at 0% 52%, rgba(0, 0, 0, 0.86), rgba(0, 0, 0, 0.60) 46%, transparent 78%); opacity: 0; transition: opacity 0.6s; }
 [data-mode="fly"] .leg-view:has([data-on])::before { opacity: 1; }
 [data-mode="fly"] .hero .leg-view::before { display: none; }
@@ -125,7 +130,7 @@ html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the
 .marker span { margin-top: -10px; }
 
 .named { display: none; }
-[data-mode="fly"] .named { display: block; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s; }
+[data-mode="fly"] .named { display: block; position: absolute; inset: 0 0 auto; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 1.4s; }
 [data-mode="fly"] .named[data-on] { opacity: 1; }
 .named svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .named line { stroke: rgba(200, 216, 255, 0.34); stroke-width: 1; }
@@ -134,9 +139,6 @@ html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the
 /* The way home, along the bottom. */
 .route { display: none; }
 [data-mode="fly"] .route { display: block; position: fixed; z-index: 15; left: var(--gutter); right: var(--gutter); bottom: 18px; height: 56px; }
-/* The glowing disc and the nebula are bright enough to swallow the labels, so shade the edges there. */
-.route::before { content: ""; position: absolute; inset: -54px calc(var(--gutter) * -1) -18px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.66) 46%, rgba(0, 0, 0, 0.78)); pointer-events: none; opacity: 0; transition: opacity 0.6s; }
-[data-glare] .route::before { opacity: 1; }
 .route ol { position: absolute; inset: 0; }
 .route ol::before { content: ""; position: absolute; left: 0; right: 0; bottom: 21px; height: 1px; background: rgba(238, 243, 250, 0.34); }
 .route li { position: absolute; bottom: 0; transform: translateX(-50%); }
@@ -157,25 +159,46 @@ html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the
   .tools { grid-template-columns: 1fr 1fr; gap: 12px 18px; }
   .tools dt { font-size: 1.25rem; }
   .tools dd { font-size: 0.9375rem; line-height: 1.35; }
-  [data-mode="fly"] .leg-view::before { inset: auto 0 0 0; width: 100%; height: 74%; background: linear-gradient(0deg, rgba(0, 0, 0, 0.90), rgba(0, 0, 0, 0.72) 55%, transparent); }
+  [data-mode="fly"] .leg-view::before { content: none; }
   [data-mode="fly"] .marker { display: none; }
-  [data-mode="fly"] .beat:not(.mid), [data-mode="fly"] .beat.low { top: auto; bottom: 86px; gap: 11px; }
+  [data-mode="fly"] .beat:not(.mid), [data-mode="fly"] .beat.low { top: auto; bottom: 94px; gap: 11px; }
   [data-mode="fly"] .fly[data-ready] .live { top: 72px; }
   [data-mode="fly"] .fly[data-ready] .live .when { font-size: clamp(3.1rem, 16vw, 5.4rem); }
   .fly:has([data-leg="earth"] .beat[data-on]) .live::before { content: none; } /* the sky is dark here, and its labels need to show */
-  [data-mode="fly"] .hero .leg-view::before { display: block; opacity: 0 !important; }
-  [data-mode="fly"] .hero .leg-view:has(.beat:not(:first-child, .mid)[data-on])::before { opacity: 1 !important; }
   [data-leg="betelgeuse"] .list span { display: none; }
   .fly .top::before { bottom: -6px; }
   .live::before { content: ""; position: absolute; left: calc(var(--gutter) * -1); top: -72px; width: 100vw; height: calc(100% + 130px); z-index: -1; background: linear-gradient(rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.60) 58%, transparent); }
-  [data-mode="fly"] .hero .beat:first-child { top: 70px; bottom: 86px; }
-  .hero h1 { font-size: min(40vw, 25svh); line-height: 0.74; }
-  [data-mode="fly"] .beat.low::before { content: none; }
+  [data-mode="fly"] .hero .beat:first-child { top: 70px; bottom: 94px; }
+  .hero h1 { font-size: clamp(4.4rem, 40.8svh - 190px, 40vw); line-height: 0.74; } /* whatever height is left above the words */
+  /* Shade exactly as far up as the words go, however long they are. */
+  [data-mode="fly"] .leg .beat:not(.mid)::before { content: ""; position: absolute; inset: -84px calc(var(--gutter) * -1) -94px; z-index: -1; background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.76) calc(100% - 130px), transparent); }
+  [data-mode="fly"] .leg.hero .beat:first-child::before { content: none; }
+  .fly .top::after { bottom: -6px; }
   .hero-text p { font-size: 1.0625rem; }
   .route li a { width: 24px; }
   .route li:nth-child(odd) a span, .route li a span { display: none; }
 }
-@media (max-width: 760px) and (max-height: 700px) { .tools dd { font-size: 0.875rem; } .beat p { font-size: 1rem; } }
+/* Small phones: smaller type, so the words still fit between the date and the route. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .tools { gap: 8px 16px; }
+  .tools dt { font-size: 1.15rem; }
+  .tools dd { font-size: 0.875rem; line-height: 1.3; }
+  .beat h2 { font-size: 1.75rem; }
+  .beat p, .seen { font-size: 1rem; line-height: 1.4; }
+  [data-mode="fly"] .beat:not(.mid), [data-mode="fly"] .beat.low { gap: 8px; }
+  [data-mode="fly"] .fly[data-ready] .live { top: 62px; }
+  [data-mode="fly"] .fly[data-ready] .live .when { font-size: clamp(2.3rem, 12vw, 3rem); }
+  [data-mode="fly"] .race { min-height: 1.5em; }
+}
+/* The smallest ones also do without the asides. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .beat p, .seen { font-size: 0.9375rem; line-height: 1.34; }
+  .tools dd { font-size: 0.8125rem; }
+  [data-mode="fly"] .beat .small { display: none; }
+  [data-mode="fly"] [data-leg="orion"] .seen { display: none; }
+  [data-mode="fly"] .fly[data-ready] .live { top: 56px; }
+  [data-mode="fly"] .fly[data-ready] .live .when { font-size: 1.8rem; }
+}
 @media (min-width: 761px) and (max-height: 760px) {
   .when { font-size: clamp(3.2rem, 5.3vw, 5rem); }
   [data-mode="fly"] .beat { top: calc(72px + clamp(3.2rem, 5.3vw, 5rem) * 0.96 + 6px); gap: 12px; }
@@ -197,6 +220,7 @@ html:not([data-mode="fly"]) .hero h1 { padding-bottom: 0.13em; } /* room for the
 .field .circle { position: absolute; left: var(--x); top: var(--y); width: 76px; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--pencil); border-radius: 48% 52% 53% 47% / 51% 47% 53% 49%; }
 .field figcaption { position: absolute; left: calc(var(--x) + 50px); top: calc(var(--y) - 0.95em); color: var(--pencil); font-size: 1rem; line-height: 1.3; width: min(17em, 42vw); padding: 4px 8px; background: rgba(203, 208, 207, 0.86); }
 .field-tall { height: clamp(320px, 62vh, 640px); }
+@media (max-width: 760px) { .field figcaption { left: 50%; top: calc(var(--y) + 46px); transform: translateX(-50%); width: min(19em, 88vw); text-align: center; } }
 
 .jobs { border-top: 1px solid rgba(14, 19, 23, 0.4); }
 .job { position: relative; display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.2fr) minmax(10rem, 0.9fr); gap: 10px 40px; padding: 30px var(--gutter); border-bottom: 1px solid rgba(14, 19, 23, 0.4); align-items: start; transition: background-color 0.2s, color 0.2s; }
@@ -272,7 +296,7 @@ pre { overflow-x: auto; padding: 22px 24px; background: var(--ink); color: #dfe7
 .tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--light); background: rgba(0, 0, 0, 0.5); cursor: pointer; }
 .tabs button + button { border-left: 0; }
 .tabs button[aria-pressed="true"] { background: var(--light); color: var(--ink); text-shadow: none; }
-@media (max-width: 760px) { .lab-panel::before { content: none; } .lab-panel { margin: 0; padding: 52svh var(--gutter) 40px; width: 100%; background: linear-gradient(180deg, transparent 38svh, rgba(0, 0, 0, 0.85) 56svh); } .lab canvas { height: 62svh; } }
+@media (max-width: 760px) { .lab-panel::before { content: none; } .lab-panel { margin: 0; padding: 52svh var(--gutter) 40px; width: 100%; background: linear-gradient(180deg, transparent 38svh, rgba(0, 0, 0, 0.85) 56svh); } .lab canvas { height: 62svh; mask-image: linear-gradient(#000 78%, transparent); } }
 
 /* ---------- lost ---------- */
 .lost { min-height: 100svh; display: grid; align-content: center; gap: 22px; padding: 110px var(--gutter); }

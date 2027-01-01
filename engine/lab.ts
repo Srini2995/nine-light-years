@@ -1,8 +1,9 @@
-import { Matrix3, Vector2, Vector3, type RawShaderMaterial } from "three";
+import { Matrix3, Vector2, Vector3, type RawShaderMaterial, type WebGLRenderTarget } from "three";
 import { BLACK_HOLE } from "./glsl/black-hole";
 import { WORMHOLE } from "./glsl/wormhole";
 import { Nebula } from "./scenes/nebula";
-import { lookAt, Stage, type View } from "./stage";
+import { Rest } from "./rest";
+import { lookAt, screen, Stage, type View } from "./stage";
 
 export interface Settings {
   object: "hole" | "worm";
@@ -23,22 +24,31 @@ export class Lab {
   private readonly v: View = { cam: new Vector3(), look: new Matrix3(), fov: 0.7, shift: new Vector2() };
   private readonly now = { distance: 14, tilt: 9, around: 0.6, doppler: 0.6, disc: 1, length: 0.3, gentle: 0.9 };
   around = 0.6;
+  private shown: Settings["object"] = "hole";
+  private again: (() => void) | null = null;
   private raf = 0;
   private before = performance.now();
   private late: number[] = [];
-  private scale = matchMedia("(pointer: coarse)").matches ? 0.6 : 1;
+  private readonly touch = matchMedia("(pointer: coarse)").matches;
+  private scale = this.touch ? 1.4 : 1;
+  private readonly rest: Rest | null;
+  private settled = 0;
   private stopped = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly get: () => Settings) {
     this.stage = new Stage(canvas);
-    this.stage.steps = this.scale > 0.8 ? 0.9 : 0.4;
+    this.stage.steps = this.touch ? 0.5 : 0.9;
+    this.stage.crisp = this.touch;
+    this.rest = this.touch ? new Rest(this.stage) : null;
     this.resize();
     this.raf = requestAnimationFrame(this.tick);
   }
 
   readonly resize = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    this.stage.resize(this.canvas.clientWidth * dpr, this.canvas.clientHeight * dpr, Math.min(this.scale, dpr) / dpr);
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight, dpr = screen(w, h, this.touch);
+    this.stage.resize(w * dpr, h * dpr, Math.min(this.scale, dpr) / dpr);
+    this.rest?.reset();
+    this.settled = 0;
   };
 
   private readonly tick = (t: number) => {
@@ -49,21 +59,28 @@ export class Lab {
     if (document.hidden) return;
     const dt = Math.min(ms, 80) / 1000;
     this.stage.time += matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : dt;
-    this.late.push(ms);
+    if (this.settled <= SETTLE) this.late.push(ms);
     if (this.late.length > 40) {
       const typical = this.late.sort((a, b) => a - b)[24]!;
       this.late = [];
       if (typical > 26 && this.scale > 0.4) { this.scale *= 0.78; this.stage.steps = Math.max(0.2, this.stage.steps * 0.75); this.resize(); }
     }
-    this.draw(1 - Math.exp(-dt * 8));
+    this.draw(1 - Math.exp(-dt * 8), ms);
   };
 
-  private draw(k: number) {
+  private draw(k: number, ms: number) {
     const s = this.get(), n = this.now, { stage, v } = this;
-    const ease = (a: number, b: number) => a + (b - a) * k;
+    let moving = s.object !== this.shown;
+    this.shown = s.object;
+    const ease = (a: number, b: number) => {
+      if (Math.abs(b - a) < 1e-3) return b;
+      moving = true;
+      return a + (b - a) * k;
+    };
     n.distance = ease(n.distance, s.distance); n.tilt = ease(n.tilt, s.tilt); n.around = ease(n.around, this.around);
     n.doppler = ease(n.doppler, s.doppler); n.disc = ease(n.disc, s.disc ? 1 : 0); n.length = ease(n.length, s.length); n.gentle = ease(n.gentle, s.gentle);
-    const wide = stage.output.x / stage.output.y, target = stage.targets![0];
+    const wide = stage.output.x / stage.output.y;
+    this.settled = moving ? 0 : this.settled + ms;
     v.shift.set(wide > 1.1 ? 0.42 : 0, 0);
     let m: RawShaderMaterial;
     if (s.object === "hole") {
@@ -85,20 +102,42 @@ export class Lab {
       v.fov = 0.76;
       lookAt(v.look, out, ORIGIN);
     }
-    stage.view(m, v, target);
-    stage.pass(m, target);
-    stage.compose(target.texture, target.texture, { cross: 0, warp: 0, negative: 0, flash: 0, centre: [0.5, 0.5], grade: { exposure: s.object === "hole" ? (n.distance < 5 ? 0.6 + n.distance * 0.08 : 1) : 1.1, bloom: 0.11, grain: 0.03 } });
+    const grade = { exposure: s.object === "hole" ? (n.distance < 5 ? 0.6 + n.distance * 0.08 : 1) : 1.1, bloom: 0.11, grain: 0.03 };
+    const layer = (t: WebGLRenderTarget) => {
+      stage.view(m, v, t);
+      stage.pass(m, t);
+    };
+    if (this.rest && this.settled > SETTLE) this.rest.draw({ layers: [layer], cross: 0, warp: 0, grade, frozen: s.object === "worm" }, ms);
+    else {
+      this.rest?.end();
+      const small = stage.targets![0];
+      layer(small);
+      stage.compose(small.texture, small.texture, { ...PLAIN, grade });
+    }
+    this.again = () => {
+      const steps = stage.steps, full = stage.target(stage.output.x, stage.output.y);
+      stage.steps = 1;
+      layer(full);
+      stage.compose(full.texture, full.texture, { ...PLAIN, grade });
+      stage.steps = steps;
+      full.dispose();
+    };
   }
 
+  /** The picture on screen, at full resolution and with every ray followed carefully. */
   photo(): string {
-    this.draw(1);
+    this.again?.();
     return this.canvas.toDataURL("image/png");
   }
 
   dispose() {
     this.stopped = true;
     cancelAnimationFrame(this.raf);
+    this.rest?.reset();
     this.stage.dispose();
   }
 }
 const ORIGIN = new Vector3();
+const PLAIN = { cross: 0, warp: 0, negative: 0, flash: 0, centre: [0.5, 0.5] as [number, number] };
+/** How long the controls must be still before the full-resolution picture starts, in milliseconds. */
+const SETTLE = 140;

@@ -97,7 +97,7 @@ seen(8.7094).toDateString();  // what Sirius is seeing right now
         <section className="cols" id="speed">
           <h2>Staying smooth on slow machines</h2>
           <div className="prose">
-            <p>Tracing light is heavy, and I can&apos;t know what machine you have. So the site times its own frames. If they run late, it draws fewer pixels and takes fewer steps along each ray. There are five levels, and it only climbs back up after a long calm spell, so it doesn&apos;t flicker between two.</p>
+            <p>Tracing light is heavy, and I can&apos;t know what machine you have. So the site times its own frames. If they run late, it draws fewer pixels and takes fewer steps along each ray. It only climbs back up after a calm spell, so it doesn&apos;t flicker between two levels.</p>
             <Code>{`
 // Running late: ease off now.
 if (typicalFrame > 24 && level < worst) level++;
@@ -106,6 +106,7 @@ else if (typicalFrame < 17.6 && ++calm > 14) level--;
 `}</Code>
             <p>The graphics code is only downloaded after the page is already readable. Nothing is a video or a 3D model. There are three maps, of Earth and the Moon, and one file of star positions.</p>
             <div className="type"><strong>Type it</strong><p>Write a ten-line <code>requestAnimationFrame</code> loop that logs the time between frames. Then keep the browser busy with a slow <code>for</code> loop and watch the number jump.</p></div>
+            <p>Phones have the hardest job: about three million tiny pixels, held close to your eye. So while you scroll, each scene is drawn smaller and enlarged. When you stop to read, the site draws the same view again with every pixel your screen has. It does that one strip at a time, so no single frame takes long, and then fades from each finished picture to the next.</p>
           </div>
         </section>
 

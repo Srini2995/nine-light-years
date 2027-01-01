@@ -6,6 +6,7 @@ import type { Scene } from "./types";
 /** The Orion Nebula. You come out of the wormhole at its edge and drift past the stars that light it. */
 export class Nebula implements Scene {
   readonly grade: Grade = { exposure: 1.05, bloom: 0.12, grain: 0.03 };
+  readonly frozen = true;
   private material: RawShaderMaterial | null = null;
   readonly v: View = { cam: new Vector3(), look: new Matrix3(), fov: 0.62, shift: new Vector2() };
   private readonly aim = new Vector3();

@@ -7,6 +7,7 @@ import type { Scene } from "./types";
 /** The shortcut. What you see inside it is the next scene, really rendered from the other end. */
 export class Wormhole implements Scene {
   readonly grade: Grade = { exposure: 1.1, bloom: 0.10, grain: 0.03 };
+  readonly frozen = true;
   private material: RawShaderMaterial | null = null;
   private readonly v: View = { cam: new Vector3(), look: new Matrix3(), fov: 0.7, shift: new Vector2() };
   private readonly origin = new Vector3();

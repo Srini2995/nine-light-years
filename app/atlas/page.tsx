@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element -- stills are already sized and compressed */
 import { Foot } from "@/components/Foot";
+import { Wide } from "@/components/Picture";
 import { Top } from "@/components/Top";
 import { atlas } from "@/content/atlas";
 import { meta } from "@/lib/site";
@@ -17,7 +17,7 @@ export default function Atlas() {
         </div>
         {atlas.map((e, i) => (
           <article className="entry" key={e.id} id={e.id}>
-            <div className="entry-pic"><img src={`/stills/${e.id}.webp`} alt="" width={1600} height={900} loading={i < 2 ? "eager" : "lazy"} style={{ objectPosition: ["hole", "worm", "orion", "earth"].includes(e.id) ? "64% 50%" : "74% 50%" }} /></div>
+            <div className="entry-pic"><Wide name={`${e.id}-wide`} shape="wide" sizes="(max-width: 860px) 112vw, max(54vw, 1100px)" alt="" eager={i < 2} style={{ objectPosition: ["hole", "worm", "orion", "earth"].includes(e.id) ? "64% 50%" : "74% 50%" }} /></div>
             <div className="entry-text">
               <h2>{e.name}</h2>
               <p><b>{e.kind}.</b> {e.distance}.</p>

@@ -23,10 +23,12 @@ Light is slow. Seen from Sirius, 8.7 light years away, Earth is still in 2018, a
 
 - **No triangles, videos or 3D models.** Each scene is a shader that follows light for every pixel. Around the black hole it bends by Einstein's equations.
 - **16,027 real stars** in their real positions. Brightness is worked out from wherever the camera is, so Orion only looks like Orion once you're home.
-- **It adjusts itself.** The site times its own frames and has five quality levels.
+- **It adjusts itself.** The site times its own frames, and has five quality levels on computers and six on phones.
+- **Phones get every pixel.** While you scroll, scenes are drawn smaller and enlarged. When you stop, `engine/rest.ts` draws the same scene at the screen's full resolution, one strip per frame, so it costs no more.
+- **Phones get their own pictures.** With motion off, every stop has a portrait picture drawn for a tall screen. Each comes in several sizes as AVIF, with WebP for older browsers, so a phone downloads only the one it needs.
 - **It works without any of that.** With less motion, no WebGL, or no JavaScript, it is an illustrated page with every word in the HTML.
 
-`engine/` holds the graphics, `content/` every fact and every word about me, `app/` the pages, and `scripts/` the tools that made the star file and the glass plates.
+`engine/` holds the graphics, `content/` every fact and every word about me, `app/` the pages, and `scripts/` the tools that made the star file and every picture. `npm run pictures` draws them again.
 
 ## Run it
 
@@ -45,11 +47,11 @@ npm test            # dates, distances, and whether each job still matches its s
 npm run build && npm run test:e2e
 ```
 
-The browser tests cover the trip, the lab, accessibility on nine pages, every link, search tags, and phones. GitHub runs all of it on every push.
+The browser tests cover the trip, the lab, accessibility on nine pages, every link, search tags, and phones: picture sharpness, downloads and layout. GitHub runs all of it on every push.
 
 ## Credits
 
-- Star positions: [HYG database](https://codeberg.org/astronexus/hyg), CC BY-SA 4.0. `public/data/stars.bin` and `public/plates/` are made from it and carry the same licence.
+- Star positions: [HYG database](https://codeberg.org/astronexus/hyg), CC BY-SA 4.0. `public/data/stars.bin` and the `plate-` pictures in `public/pictures/` are made from it and carry the same licence.
 - Constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD 3-Clause.
 - Earth by day and the Moon: NASA imagery. City lights: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0.
 - Black hole and wormhole: James, von Tunzelmann, Franklin and Thorne, [2015](https://arxiv.org/abs/1502.03808) and [2015](https://arxiv.org/abs/1502.03809).

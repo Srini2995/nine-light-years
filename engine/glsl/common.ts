@@ -17,11 +17,12 @@ uniform float uFov;   // tangent of half the vertical field of view
 uniform vec2 uShift;  // moves the subject off centre, in half-heights
 uniform sampler3D uNoise;
 uniform float uSteps; // 0..1, set by the quality controller
+uniform vec3 uJitter; // a shift of less than a pixel, and of the dither pattern, so that several pictures can be averaged
 
 #define PI 3.14159265359
 
 vec3 lookRay() {
-  vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y - uShift;
+  vec2 uv = ((gl_FragCoord.xy + uJitter.xy) * 2.0 - uRes) / uRes.y - uShift;
   return normalize(uView * vec3(uv * uFov, -1.0));
 }
 
@@ -36,7 +37,7 @@ vec4 hash42(vec2 p) {
   return fract((q.xxyz + q.yzzw) * q.zywx);
 }
 // Interleaved gradient noise: hides the steps of a ray march without looking like static.
-float dither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }
+float dither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJitter.z); }
 
 vec4 noise4(vec3 p) {
   vec3 i = floor(p), f = fract(p);

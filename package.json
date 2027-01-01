@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "pictures": "node scripts/make-pictures.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -32,6 +33,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

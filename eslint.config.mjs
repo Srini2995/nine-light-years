@@ -5,5 +5,5 @@ import ts from "eslint-config-next/typescript";
 // and it is also what frees the graphics card when you leave the trip.
 const anchors = { rules: { "@next/next/no-html-link-for-pages": "off" } };
 
-const config = [...next, ...ts, anchors, { ignores: [".next/**", ".harness/**", "next-env.d.ts"] }];
+const config = [...next, ...ts, anchors, { ignores: [".next/**", ".harness/**", ".masters/**", "next-env.d.ts"] }];
 export default config;

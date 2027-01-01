@@ -44,7 +44,7 @@ export function Journey({ children }: { children: ReactNode }) {
     const legs = STOPS.map((s) => ({ scene: s, element: host.querySelector<HTMLElement>(`[data-leg="${s}"]`)! }));
     const beats = legs.map((l) => [...l.element.querySelectorAll<HTMLElement>("[data-from]")].map((el) => ({ el, from: Number(el.dataset.from), to: Number(el.dataset.to), on: el.dataset.on !== undefined })));
     const letters = [...host.querySelectorAll<HTMLElement>(".hero .l")];
-    let homes: { x: number; y: number }[] = [], text = "", farText = "", shown = false, stop = false, done = -1, start0 = true, glare0 = false;
+    let homes: { x: number; y: number }[] = [], text = "", farText = "", shown = false, stop = false, done = -1, start0 = true, glare0 = false, sharp0 = false;
     const now = Date.now();
 
     const measure = () => {
@@ -70,6 +70,7 @@ export function Journey({ children }: { children: ReactNode }) {
       route.current!.style.setProperty("--trip", f.trip.toFixed(4));
       const glare = (f.scene === "hole" && f.p > 0.22) || f.scene === "orion"; // skies bright enough to swallow the menu
       if (glare !== glare0) { glare0 = glare; if (glare) host.dataset.glare = ""; else delete host.dataset.glare; }
+      if (f.sharp !== sharp0) { sharp0 = f.sharp; if (sharp0) host.dataset.sharp = ""; else delete host.dataset.sharp; }
       const early = f.scene === "hole" && f.p < 0.22;
       if (early !== start0) { start0 = early; if (early) route.current!.dataset.start = ""; else delete route.current!.dataset.start; }
       const m = marker.current!;
@@ -150,6 +151,7 @@ export function Journey({ children }: { children: ReactNode }) {
   return (
     <div className="fly" ref={root}>
       <canvas className="sky" ref={canvas} aria-hidden="true" />
+      <div className="shade" aria-hidden="true" />
       <Top here="/">
         {mode === "fly" && <button type="button" className="top-btn" onClick={toggleSound} aria-pressed={loud}>{loud ? "Sound off" : "Sound on"}</button>}
         {canFly && mode && <button type="button" className="top-btn" onClick={switchMode}>{mode === "fly" ? "Stop motion" : "Start motion"}</button>}

@@ -5,7 +5,7 @@ import {
 } from "three";
 import { SKY_BAKE } from "./glsl/black-hole";
 import { VERT } from "./glsl/common";
-import { DOWN, FINAL, UP } from "./glsl/post";
+import { DOWN, FINAL, PRESENT, UP } from "./glsl/post";
 
 
 export type Uniforms = Record<string, IUniform>;
@@ -34,12 +34,17 @@ export class Stage {
   readonly output = new Vector2(1, 1);
   steps = 1;
   time = 0;
+  /** Shared by every scene: see uJitter. */
+  readonly jitter = new Vector3();
   private readonly quad: Mesh;
   private readonly quadScene = new ThreeScene();
   private readonly quadCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly down: RawShaderMaterial;
   private readonly up: RawShaderMaterial;
   private readonly final: RawShaderMaterial;
+  private readonly shown: RawShaderMaterial;
+  /** Enlarge small pictures with a sharper filter. Worth it where they are enlarged a lot. */
+  crisp = false;
   private chain: WebGLRenderTarget[] = [];
   private back: WebGLRenderTarget[] = [];
   private mixed: WebGLRenderTarget | null = null;
@@ -79,14 +84,15 @@ export class Stage {
     this.up = this.material(UP, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new Vector2() }, uSrc: { value: new Vector2() }, uMix: { value: 0.6 } }, false);
     this.final = this.material(FINAL, {
       uA: { value: null }, uB: { value: null }, uBloom: { value: null }, uRes: { value: new Vector2() }, uCross: { value: 0 }, uWarp: { value: 0 },
-      uCentre: { value: new Vector2(0.5, 0.5) }, uExposure: { value: 1 }, uBloomAmount: { value: 0.1 }, uNegative: { value: 0 }, uFlash: { value: 0 }, uGrain: { value: 0.03 }, uSeed: { value: 0 },
+      uCentre: { value: new Vector2(0.5, 0.5) }, uExposure: { value: 1 }, uBloomAmount: { value: 0.1 }, uNegative: { value: 0 }, uFlash: { value: 0 }, uGrain: { value: 0.03 }, uSeed: { value: 0 }, uSmall: { value: new Vector2() },
     }, false);
+    this.shown = this.material(PRESENT, { uA: { value: null }, uB: { value: null }, uRes: { value: new Vector2() }, uCross: { value: 0 }, uGrain: { value: 0 }, uSeed: { value: 0 } }, false);
   }
 
   /** Builds a material for a full-screen pass. The common uniforms are shared, so they only need setting once. */
   material(fragmentShader: string, uniforms: Uniforms = {}, common = true): RawShaderMaterial {
     const base: Uniforms = common
-      ? { uRes: { value: new Vector2() }, uTime: { value: 0 }, uCam: { value: new Vector3() }, uView: { value: new Matrix3() }, uFov: { value: 0.5 }, uShift: { value: new Vector2() }, uNoise: { value: this.noise }, uSteps: { value: 1 } }
+      ? { uRes: { value: new Vector2() }, uTime: { value: 0 }, uCam: { value: new Vector3() }, uView: { value: new Matrix3() }, uFov: { value: 0.5 }, uShift: { value: new Vector2() }, uNoise: { value: this.noise }, uSteps: { value: 1 }, uJitter: { value: this.jitter } }
       : {};
     return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...base, ...uniforms }, depthTest: false, depthWrite: false, blending: NoBlending });
   }
@@ -122,9 +128,9 @@ export class Stage {
     draw(this.hidden);
   }
 
-  target(w: number, h: number): WebGLRenderTarget {
+  target(w: number, h: number, type: typeof HalfFloatType | typeof UnsignedByteType = HalfFloatType): WebGLRenderTarget {
     return new WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), {
-      type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false,
+      type, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false,
     });
   }
 
@@ -169,7 +175,7 @@ export class Stage {
     return t.texture;
   }
 
-  compose(a: Texture, b: Texture, o: { cross: number; warp: number; negative: number; flash: number; centre: [number, number]; grade: Grade }) {
+  compose(a: Texture, b: Texture, o: { cross: number; warp: number; negative: number; flash: number; centre: [number, number]; grade: Grade }, to: WebGLRenderTarget | null = null) {
     const f = this.final.uniforms;
     // Bloom works on whichever picture is dominant, or on a mix of both during a crossing.
     let src = o.cross > 0.5 ? b : a;
@@ -213,7 +219,21 @@ export class Stage {
     f.uFlash!.value = o.flash;
     f.uGrain!.value = o.grade.grain;
     f.uSeed!.value = (this.time * 61.7) % 97;
-    this.pass(this.final, null);
+    const from = a.image as { width: number; height: number }, small = this.crisp && from.width < this.output.x * 0.9;
+    (f.uSmall!.value as Vector2).set(small ? from.width : 0, small ? from.height : 0);
+    this.pass(this.final, to);
+  }
+
+  /** Puts finished pictures on screen, part way from one to the next. */
+  present(a: Texture, b: Texture, cross: number, grain: number, to: WebGLRenderTarget | null = null) {
+    const u = this.shown.uniforms;
+    u.uA!.value = a;
+    u.uB!.value = b;
+    (u.uRes!.value as Vector2).copy(this.output);
+    u.uCross!.value = cross;
+    u.uGrain!.value = grain;
+    u.uSeed!.value = (this.time * 61.7) % 97;
+    this.pass(this.shown, to);
   }
 
   dispose() {
@@ -253,6 +273,12 @@ export function lookAt(out: Matrix3, from: Vector3, to: Vector3, roll = 0, world
 }
 const UP_Y = new Vector3(0, 1, 0);
 export const UP_Z = new Vector3(0, 0, 1);
+
+/** The sharpest useful canvas: every pixel the screen has, up to three per CSS pixel on a phone, and never more than its memory can take. */
+export function screen(w: number, h: number, touch: boolean): number {
+  const dpr = window.devicePixelRatio || 1;
+  return touch ? Math.min(dpr, 3, Math.sqrt(4.2e6 / (w * h))) : Math.min(dpr, 2);
+}
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;

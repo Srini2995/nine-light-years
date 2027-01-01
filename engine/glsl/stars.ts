@@ -149,7 +149,13 @@ vec4 body(vec3 rd, vec4 S, float T, float kind, float power, float seed) {
       // Each cell wells up hot in the middle and sinks, cooler, at its edges.
       float well = smoothstep(1.02, 0.10, big.x) * (0.55 + 0.45 * smoothstep(0.0, 0.75, big.y));
       float heat = well * (0.55 + 0.40 * smoothstep(1.0, 0.2, small.x) + 0.18 * smoothstep(0.0, 0.8, small.y)) + 0.10 * smoothstep(0.9, 0.2, tiny.x);
-      heat = clamp(heat * 0.98 + froth * 0.55 + w.x * 0.30, 0.0, 1.0);
+      if (uSteps > 0.55) {
+        // Fine grain and threads of gas, for screens that can show them.
+        vec2 fine = cells(s * 40.0 + w2 * 5.0 + froth * 2.5);
+        float threads = fbm(s * 62.0 + w2 * 9.0 + froth * 6.0, 4) - 0.47;
+        heat += (smoothstep(0.0, 0.5, fine.y) * (0.55 + 0.45 * smoothstep(0.9, 0.1, fine.x)) - 0.55) * 0.15 + threads * 0.42;
+      }
+      heat = clamp(heat * 0.98 + froth * 0.62 + w.x * 0.30, 0.0, 1.0);
       float I = (0.30 + 1.05 * heat * heat + 0.45 * heat) * (0.20 + 0.90 * pow(mu, 0.75));
       col = mix(vec3(0.92, 0.10, 0.018), vec3(1.0, 0.44, 0.12), smoothstep(0.0, 0.6, heat));
       col = mix(col, vec3(1.0, 0.80, 0.50), smoothstep(0.55, 1.0, heat) * 0.85) * I * power;

@@ -30,36 +30,37 @@ void main() {
     alpha = 1.0;
   }
 
-  // Field lines and beams, gathered along the ray.
-  float reach = 15.0 * uR;
-  float hh = reach * reach - dot(near, near);
-  if (hh > 0.0) {
-    float t0 = max(b - sqrt(hh), 0.0), t1 = min(b + sqrt(hh), tStop);
-    int steps = int(mix(40.0, 96.0, uSteps));
-    float dt = (t1 - t0) / float(steps), t = t0 + dt * dither();
-    vec3 side = normalize(cross(uAxis, vec3(0.31, 0.77, 0.56)));
-    vec3 other = cross(uAxis, side);
-    for (int i = 0; i < steps; i++) {
-      vec3 p = (rd * t - uAt) / uR;
-      float r = length(p);
-      if (r > 1.0) {
-        float c = dot(p, uAxis) / r, s2 = max(1.0 - c * c, 1e-4);
-        // Along one dipole field line r / sin² stays constant. That number names the line.
-        float L = r / s2;
-        float around = atan(dot(p, other), dot(p, side));
-        float k = L < 13.0 ? L : 1e3;
-        float shell = exp(-pow((fract(log2(k) * 1.5) - 0.5) * 15.0, 2.0));
-        float lane = pow(abs(cos(around * 9.0)), 260.0 / (1.0 + r * 0.5));
-        col += vec3(0.22, 0.46, 1.0) * shell * lane * smoothstep(13.0, 6.0, k) * dt / uR * 2.6 / (1.0 + r * 0.10);
-        // Beams leave from the poles in narrow cones.
-        float cone = acos(clamp(abs(c), 0.0, 1.0));
-        float width = 0.045 + 0.03 / r;
-        float beam = exp(-cone * cone / (width * width));
-        float mist = 0.55 + 0.75 * noise(p * vec3(1.4) - uAxis * sign(c) * uTime * 1.5);
-        col += mix(vec3(0.62, 0.78, 1.0), vec3(0.78, 0.62, 1.0), smoothstep(2.0, 14.0, r)) * beam * mist * dt / uR * uBeam * 1.5 * smoothstep(15.0, 9.0, r) / (0.5 + r * 0.16);
-      }
-      t += dt;
-    }
+  // Field lines. They lie in nine flat sheets through the magnetic axis, and a ray crosses each sheet once.
+  // Working out those nine points is exact, so the lines stay sharp at any size, and it costs less than feeling along the ray.
+  vec3 side = normalize(cross(uAxis, vec3(0.31, 0.77, 0.56))), other = cross(uAxis, side);
+  for (int k = 0; k < 9; k++) {
+    float a = float(k) * 0.34906585;
+    vec3 across = other * cos(a) - side * sin(a);
+    float slope = dot(rd, across), t = dot(uAt, across) / (abs(slope) < 1e-4 ? 1e-4 : slope);
+    vec3 p = (rd * t - uAt) / uR;
+    float r = max(length(p), 0.5), c = dot(p, uAxis) / r, s2 = max(1.0 - c * c, 1e-4);
+    // Along one dipole field line r / sin² stays constant. That number names the line.
+    float L = r / s2, name = log2(L) * 1.5;
+    float soft = length(vec2(1.0 / 15.0, fwidth(name) * 0.7));       // never thinner than a pixel
+    float shell = exp(-pow((fract(name) - 0.5) / soft, 2.0)) / (15.0 * soft);
+    float through = r * sqrt(s2 * (1.0 + r * 0.5)) * 0.0173 / max(abs(slope), 0.10);
+    float seen = step(1.0, r) * step(0.0, t) * step(t, tStop) * smoothstep(13.0, 6.0, L) * smoothstep(0.0, 0.03, s2);
+    col += vec3(0.22, 0.46, 1.0) * shell * through * seen * 2.6 / (1.0 + r * 0.10);
+  }
+
+  // Two beams leave from the poles in narrow cones. Only the part of the ray that passes close to the axis can see them.
+  vec3 o = -uAt / uR;
+  float along = dot(rd, uAxis), e = dot(uAxis, o), d = dot(rd, o), turn = max(1.0 - along * along, 0.02);
+  float tc = (along * e - d) / turn, up = (e - along * d) / turn;
+  float wide = (0.045 * abs(up) + 0.03) / sqrt(turn);
+  for (int i = -3; i <= 3; i++) {
+    float t = tc + float(i) * wide * 0.8;
+    vec3 p = o + rd * t;
+    float r = max(length(p), 0.5), c = dot(p, uAxis) / r;
+    float cone = acos(clamp(abs(c), 0.0, 1.0)), width = 0.045 + 0.03 / r;
+    float beam = exp(-cone * cone / (width * width)) * smoothstep(0.98, 1.06, r) * step(0.0, t) * step(t * uR, tStop);
+    float mist = 0.55 + 0.75 * noise(p * vec3(1.4) - uAxis * sign(c) * uTime * 1.5);
+    col += mix(vec3(0.62, 0.78, 1.0), vec3(0.78, 0.62, 1.0), smoothstep(2.0, 14.0, r)) * beam * mist * min(wide, 2.0) * 0.8 * uBeam * 1.5 * smoothstep(15.0, 9.0, r) / (0.5 + r * 0.16);
   }
   if (b > 0.0) col += vec3(0.40, 0.58, 1.0) * (0.26 / (miss * miss + 0.6) + 0.05 / (miss + 0.5));
   outColor = vec4(col, alpha);

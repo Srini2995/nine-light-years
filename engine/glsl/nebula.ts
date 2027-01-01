@@ -64,7 +64,7 @@ void main() {
     }
     // Thin glowing gas between the walls.
     col += through * mix(vec3(0.70, 0.10, 0.16), vec3(0.06, 0.40, 0.52), smoothstep(4.0, 1.0, r)) * dt * 0.034 * exp(-r2 * 0.075) * smoothstep(0.2, 0.8, noise(p * 0.7));
-    t += dt * (0.75 + 0.5 * noise(vec3(gl_FragCoord.xy * 0.37, float(i))));
+    t += dt * (0.75 + 0.5 * noise(vec3(gl_FragCoord.xy * 0.37, float(i) + uJitter.z * 19.0)));
     if (through < 0.015 || t > tMax) break;
   }
   float spread = clamp(length(fwidth(rd)) * 0.5, 0.0004, 0.02);
